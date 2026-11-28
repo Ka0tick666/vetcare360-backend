@@ -1,5 +1,6 @@
 package com.vetcare360.backend;
 
+import jakarta.servlet.DispatcherType;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -65,6 +66,11 @@ public class SecurityConfig {
             )
 
             .authorizeHttpRequests(auth -> auth
+
+                // Permitir despachos internos de errores
+                .dispatcherTypeMatchers(
+                    DispatcherType.ERROR
+                ).permitAll()
 
                 // Solicitudes CORS
                 .requestMatchers(
