@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+
 set -Eeuo pipefail
 
 IMAGE="${1:?Falta la imagen Docker}"
@@ -23,6 +23,25 @@ for key in PORT AWS_REGION DB_URL DB_USERNAME DB_PASSWORD \
         exit 1
     fi
 done
+
+echo "Obteniendo IP privada de EC2 mediante IMDSv2"
+
+IMDS_TOKEN=$(curl -fsS --max-time 5 \
+    -X PUT "http://169.254.169.254/latest/api/token" \
+    -H "X-aws-ec2-metadata-token-ttl-seconds: 60")
+
+PRIVATE_IP=$(curl -fsS --max-time 5 \
+    -H "X-aws-ec2-metadata-token: $IMDS_TOKEN" \
+    "http://169.254.169.254/latest/meta-data/local-ipv4")
+
+unset IMDS_TOKEN
+
+if [[ ! "$PRIVATE_IP" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then
+    echo "ERROR: IP privada invalida"
+    exit 1
+fi
+
+echo "IP privada de EC2: $PRIVATE_IP"
 
 echo "Descargando imagen: $IMAGE"
 docker pull "$IMAGE"
@@ -74,16 +93,23 @@ docker run -d \
     --log-opt max-file=3 \
     --env-file "$ENV_FILE" \
     -p 127.0.0.1:80:8080 \
+    -p "${PRIVATE_IP}:80:8080" \
     "$IMAGE"
 
 echo "Esperando inicio de Spring Boot"
 
+check_health() {
+    local url="$1"
+
+    curl -fsS --max-time 5 "$url" \
+        | grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'
+}
+
 HEALTHY=false
 
 for attempt in $(seq 1 40); do
-    if curl -fsS --max-time 5 \
-        http://127.0.0.1/api/health \
-        | grep -Eq '"status"[[:space:]]*:[[:space:]]*"UP"'; then
+    if check_health "http://127.0.0.1/api/health" \
+        && check_health "http://${PRIVATE_IP}/api/health"; then
         HEALTHY=true
         break
     fi
@@ -102,7 +128,8 @@ if [[ "$HAS_BACKUP" == "true" ]]; then
     docker rm "$BACKUP"
 fi
 
-echo "Health Check exitoso"
+echo "Health Check local exitoso"
+echo "Health Check privado exitoso"
 
 docker ps --filter "name=^/${NAME}$" \
     --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}"
