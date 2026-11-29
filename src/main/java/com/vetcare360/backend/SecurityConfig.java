@@ -156,6 +156,40 @@ public class SecurityConfig {
                     "Admin", "Veterinario"
                 )
 
+                // Modulo de mascotas
+                .requestMatchers(HttpMethod.GET,
+                    "/api/mascotas", "/api/mascotas/**"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.POST,
+                    "/api/mascotas"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/mascotas/**"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.DELETE,
+                    "/api/mascotas/**"
+                ).hasRole("Admin")
+
+                // Modulo de citas
+                .requestMatchers(HttpMethod.GET,
+                    "/api/citas", "/api/citas/*"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.POST,
+                    "/api/citas"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/citas/*/estado"
+                ).hasAnyRole("Admin", "Veterinario", "Cliente")
+
+                .requestMatchers(HttpMethod.PUT,
+                    "/api/citas/*"
+                ).hasAnyRole("Admin", "Veterinario")
+
                 // Denegar rutas no autorizadas
                 .anyRequest().denyAll()
             )
