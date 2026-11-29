@@ -190,6 +190,12 @@ public class SecurityConfig {
                     "/api/citas/*"
                 ).hasAnyRole("Admin", "Veterinario")
 
+                // Perfil propio: los tres roles
+                .requestMatchers(HttpMethod.GET, "/api/perfil")
+                    .hasAnyRole("Admin", "Veterinario", "Cliente")
+                .requestMatchers(HttpMethod.PUT, "/api/perfil")
+                    .hasAnyRole("Admin", "Veterinario", "Cliente")
+
                 // Denegar rutas no autorizadas
                 .anyRequest().denyAll()
             )
