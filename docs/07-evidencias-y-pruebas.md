@@ -2,7 +2,7 @@
 
 **Asignatura:** Desarrollo Cloud Native I — Duoc UC  
 **Evaluación:** Entrega final  
-**Fecha de referencia:** 29 de noviembre de 2026
+**Fecha de referencia:** 2 de diciembre de 2026
 
 ## 1. Propósito y metodología
 
@@ -145,7 +145,7 @@ La URL de API Gateway fue confirmada por el usuario durante la revisión de conf
 
 ## 11. Índice de evidencias para adjuntar
 
-Los siguientes elementos deben conservarse como capturas o exportaciones sanitizadas de las pruebas anteriores. Este archivo no incorpora las capturas originales.
+Los siguientes elementos deben conservarse como capturas o exportaciones sanitizadas de las pruebas anteriores. Las capturas disponibles se encuentran enlazadas en la sección 13.
 
 | ID | Evidencia | Fuente |
 |---|---|---|
@@ -222,3 +222,69 @@ La disponibilidad de los servicios depende del laboratorio AWS y de la configura
 - [10-api-routes](evidencias/EV-10-seguridad/10-api-routes.png)
 - [10-cognito-grupos](evidencias/EV-10-seguridad/10-cognito-grupos.png)
 
+
+## 14. Validación del patrón BFF
+
+Fecha: 2 de diciembre de 2026.
+
+### Despliegue
+
+- Backend: commit 2d8eaaf.
+- GitHub Actions #41: exitoso.
+- Duración del pipeline: 2 minutos y 16 segundos.
+- Frontend desplegado en Vercel.
+- Endpoint: GET /api/bff/cliente/dashboard.
+- Resultado en producción: HTTP 200 OK.
+
+### Pruebas automatizadas
+
+| Verificación | Resultado |
+|---|---|
+| Pruebas específicas del BFF | 9 aprobadas |
+| Pruebas frontend | 14 aprobadas |
+| Compilación backend | Exitosa |
+| Compilación frontend | Exitosa |
+| npm audit | 0 vulnerabilidades detectadas |
+
+React Router fue actualizado de 7.18.4 a 7.18.7.
+
+### Aislamiento entre clientes
+
+| Indicador | Cliente 1 | Cliente 2 |
+|---|---:|---:|
+| Mascotas | 5 | 1 |
+| Citas | 9 | 1 |
+| Compras | 9 | 1 |
+| Compras pagadas | 7 | 1 |
+| HTTP | 200 | 200 |
+
+Ambos clientes visualizaron sus propios registros.
+
+Los perfiles Admin y Veterinario no muestran la opción Mi resumen. Las restricciones del endpoint también fueron verificadas mediante pruebas automatizadas.
+
+### Rendimiento observado
+
+- Tiempo de respuesta: 451 ms.
+- Tamaño transferido: 7,0 kB.
+- Fuente: Chrome DevTools.
+- Productos y compras también respondieron HTTP 200.
+
+Esta medición corresponde a una solicitud individual, no a una prueba de carga.
+
+### Incidente de infraestructura
+
+Se detectó un error HTTP 503 debido al cambio de IP pública de EC2.
+
+Se actualizaron las dos integraciones existentes de API Gateway y se recuperó la comunicación con el backend.
+
+El endpoint de salud respondió HTTP 200 con estado UP.
+
+No fue necesario crear recursos adicionales en AWS.
+
+### Evidencias visuales del BFF (EV-11)
+
+| Evidencia | Archivo |
+|---|---|
+| GitHub Actions #41 exitoso | [Ver captura](evidencias/EV-11-bff/11-bff-cicd.png) |
+| Resumen personalizado del cliente | [Ver captura](evidencias/EV-11-bff/11-bff-dashboard.png) |
+| Endpoint BFF HTTP 200 | [Ver captura](evidencias/EV-11-bff/11-bff-network.png) |

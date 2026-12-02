@@ -12,7 +12,7 @@ VetCare360 integra gestión veterinaria, inventario y compras simuladas en una a
 | Repositorio | Responsabilidad | Tecnología | Commit funcional de referencia |
 |---|---|---|---|
 | [Frontend](https://github.com/Ka0tick666/vetcare360-frontend) | Interfaz, sesión, gestión clínica, catálogo e historial | React, TypeScript, Vite | `faa5d11` |
-| [Backend](https://github.com/Ka0tick666/vetcare360-backend) | API REST, autorización y reglas de negocio | Java 21, Spring Boot | `63a928e` |
+| [Backend](https://github.com/Ka0tick666/vetcare360-backend) | API REST, autorización y reglas de negocio | Java 21, Spring Boot | `2d8eaaf` |
 | [Lambdas](https://github.com/Ka0tick666/vetcare360-lambdas) | Informes, inventario, pagos y registro de eventos | Node.js, AWS Lambda | `bbfa4e3` |
 | [Consumers](https://github.com/Ka0tick666/vetcare360-consumers) | Publicación Outbox y consumo Kafka | Node.js, KafkaJS, Docker Compose | `10cf4ee` |
 
@@ -26,7 +26,7 @@ flowchart LR
  F -->|Autenticación y cuenta HTTPS| C[Amazon Cognito]
  F -->|REST HTTPS + JWT| G[API Gateway]
  C -.->|Emisor JWT| G
- G -->|HTTP + JWT| B[Spring Boot - EC2]
+ G -->|HTTP + JWT| B[Spring Boot + BFF - EC2]
  C -.->|Validación JWT| B
  B -->|Consulta de usuarios y atributos| C
  B -->|JDBC PostgreSQL TLS| S[(Supabase)]
@@ -55,7 +55,7 @@ flowchart LR
  L5 --> DB[(DynamoDB)]
 ```
 
-El diagrama representa relaciones lógicas, no una topología de red exhaustiva. Los cuatro procesos Node.js y Kafka se ejecutan en la instancia EC2 destinada a mensajería. El backend utiliza una instancia EC2 independiente. El diagrama SVG definitivo y los C3 se incorporarán en la etapa de diagramación.
+El diagrama representa relaciones lógicas, no una topología de red exhaustiva. Los cuatro procesos Node.js y Kafka se ejecutan en la instancia EC2 destinada a mensajería. El backend utiliza una instancia EC2 independiente. El diagrama SVG definitivo y los C3 se encuentran en los repositorios correspondientes.
 
 ## 4. Capa de presentación e identidad
 
@@ -81,9 +81,9 @@ El tópico `compras` utiliza tres particiones y un broker Kafka en modo KRaft. L
 |---|---|---|
 | `vetcare360-validacion-group` | Procesar `compra.creada` | Lambda inventario |
 | `vetcare360-pagos-group` | Procesar `compra.validada` | Lambda procesar pago |
-| Grupo de logs | Registrar eventos de compra | Lambda logs → DynamoDB |
+| `vetcare360-logs-group` | Registrar eventos de compra | Lambda logs → DynamoDB |
 
-El nombre literal del grupo de logs debe cotejarse con el código al construir el C3; no se presupone aquí.
+Los tres grupos de consumidores fueron verificados mediante Kafka UI y la CLI de Kafka.
 
 La Lambda de inventario invoca la función SQL `validar_compra`, que comprueba consistencia del total, precios y disponibilidad. La Lambda de pago invoca `procesar_pago`, que vuelve a comprobar stock y, si procede, registra el pago simulado, descuenta existencias, genera la boleta y crea el evento final. Los eventos derivados vuelven a pasar por Outbox. Los estados principales son PENDIENTE, VALIDADA, PAGADA y RECHAZADA.
 
@@ -110,7 +110,7 @@ Los procedimientos SQL comprueban el estado de la compra antes de aplicar nuevam
 | Lambdas | GitHub Actions: preparación y validación de paquetes | Actualización de las cinco funciones AWS Lambda |
 | Consumers | GitHub Actions: sintaxis, pruebas Node.js y validación de Docker Compose | AWS Systems Manager, actualización del repositorio y recreación de servicios en EC2 |
 
-Las ejecuciones verificadas de referencia son backend #40, Lambdas #3 y consumers #5. El frontend registró 14 pruebas locales aprobadas y un despliegue de producción asociado al commit indicado. Los consumers registraron 10 pruebas aprobadas. No se atribuye al frontend un pipeline de pruebas remoto no acreditado.
+Las ejecuciones verificadas de referencia son backend #41, Lambdas #3 y consumers #5. El frontend registró 14 pruebas locales aprobadas y un despliegue de producción asociado al commit indicado. Los consumers registraron 10 pruebas aprobadas. No se atribuye al frontend un pipeline de pruebas remoto no acreditado.
 
 ## 10. Justificación de decisiones
 
@@ -139,4 +139,39 @@ Las ejecuciones verificadas de referencia son backend #40, Lambdas #3 y consumer
 
 ## 12. Relación con los diagramas C4
 
-El C2 se conservará en el repositorio backend, mostrando los servicios y proveedores conectados. Cada uno de los cuatro repositorios tendrá un C3 propio, basado en sus componentes reales. Los nombres concretos de clases, módulos y relaciones se comprobarán con los árboles de archivos antes de cerrar los diagramas. Los flujos funcionales se describen en `05-flujos-de-aplicacion.md` y las evidencias de ejecución se consolidarán en `07-evidencias-y-pruebas.md`.
+El C2 se encuentra en el repositorio backend, mostrando los servicios y proveedores conectados. Cada uno de los cuatro repositorios contiene un C3 propio, basado en sus componentes reales. Los nombres concretos de clases, módulos y relaciones se comprobarán con los árboles de archivos antes de cerrar los diagramas. Los flujos funcionales se describen en `05-flujos-de-aplicacion.md` y las evidencias de ejecución se consolidarán en `07-evidencias-y-pruebas.md`.
+
+## 13. Patrón Backend for Frontend (BFF)
+
+VetCare360 incorpora un BFF como módulo interno de Spring Boot, sin infraestructura adicional.
+
+### Endpoint
+
+GET /api/bff/cliente/dashboard
+
+Permite obtener mascotas, citas médicas y compras del cliente autenticado mediante una respuesta agrupada.
+
+### Componentes
+
+| Componente | Responsabilidad |
+|---|---|
+| BffController | Recibe la solicitud y obtiene la identidad del JWT |
+| BffService | Coordina las consultas de mascotas, citas y compras |
+| ClienteDashboardResponseDto | Agrupa los resultados |
+| SecurityConfig | Restringe el acceso al rol Cliente |
+| DashboardCliente.tsx | Presenta el resumen personalizado |
+| services/api.ts | Consume el BFF mediante API Gateway |
+
+### Flujo de comunicación
+
+React -> API Gateway -> BffController -> BffService -> Servicios de negocio -> Supabase.
+
+### Beneficios
+
+- Centraliza la composición de información.
+- Simplifica el consumo de datos desde React.
+- Reutiliza los servicios existentes.
+- Mantiene las restricciones por rol y propietario.
+- No requiere recursos adicionales en AWS.
+
+El BFF centraliza las consultas del resumen. Las demás funcionalidades conservan sus endpoints independientes.

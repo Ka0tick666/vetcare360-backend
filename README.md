@@ -42,6 +42,7 @@ Los cambios de inventario generan eventos SNS después de confirmar la transacci
 | `compras` | Compras, detalles, historial y eventos Outbox |
 | `usuarios` | Consulta de usuarios de Cognito |
 | `perfil` | Consulta y actualización del perfil personal |
+| `bff` | Agrupación de mascotas, citas y compras para el resumen del cliente |
 | `informes` | Solicitud de informes mediante SNS |
 | `SecurityConfig` | Validación JWT y reglas de acceso |
 | `HealthController` | Comprobación de disponibilidad |
@@ -63,6 +64,7 @@ Todos los perfiles pueden gestionar su propio perfil. Las restricciones específ
 | `/api/citas` | Gestión de citas según rol y propietario |
 | `/api/compras` | Operaciones de compra e historial del cliente |
 | `/api/perfil` | Consulta y actualización del perfil |
+| `GET /api/bff/cliente/dashboard` | Resumen personalizado, exclusivo del rol Cliente |
 | `/api/admin/usuarios` | Consulta administrativa de usuarios |
 | `/api/veterinario/clientes` | Consulta de clientes por personal autorizado |
 | `POST /api/informes/generar` | Generación de informe; requiere autorización y `X-API-SECRET` |
@@ -120,7 +122,7 @@ La disponibilidad depende del estado del laboratorio AWS Academy y de su configu
 
 ## Validación
 
-En las pruebas previas se verificaron compras simuladas, persistencia de pagos y boletas, publicación de eventos, registro en DynamoDB, permisos por rol y notificaciones automáticas de inventario. La última versión funcional del backend documentada corresponde al commit `63a928e`, con ejecución de GitHub Actions #40 exitosa. Estos resultados son históricos y no implican una nueva ejecución al actualizar este README.
+En las pruebas previas se verificaron compras simuladas, persistencia de pagos y boletas, publicación de eventos, registro en DynamoDB, permisos por rol y notificaciones automáticas de inventario. La última versión funcional del backend documentada corresponde al commit `2d8eaaf`, con ejecución de GitHub Actions #41 exitosa. Estos resultados son históricos y no implican una nueva ejecución al actualizar este README.
 
 ## Documentación del proyecto
 
