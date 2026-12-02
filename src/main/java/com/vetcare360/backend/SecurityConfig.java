@@ -196,6 +196,12 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.PUT, "/api/perfil")
                     .hasAnyRole("Admin", "Veterinario", "Cliente")
 
+                // BFF: dashboard exclusivo del cliente
+                .requestMatchers(
+                    HttpMethod.GET,
+                    "/api/bff/cliente/dashboard"
+                ).hasRole("Cliente")
+
                 // Denegar rutas no autorizadas
                 .anyRequest().denyAll()
             )
